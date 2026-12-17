@@ -35,7 +35,7 @@ import {
 } from './data/worldPopulation';
 import { computeCombinedCasualtyReport } from './lib/populationModel';
 import { RotateCcw } from 'lucide-react';
-import { LandingPage } from './components/LandingPage';
+import { LandingPage, LandingScenarioMode } from './components/LandingPage';
 import { usePersistedState } from './lib/hooks';
 import { PWAController } from './components/PWAController';
 import { soundEngine } from './lib/soundEngine';
