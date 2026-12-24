@@ -44,21 +44,6 @@ export interface EnvironmentParams {
     autoShoreDistance?: boolean;// default: true (whether to automatically estimate distance mapping)
 }
 
-export interface SimulationState {
-    target: {
-        lng: number;
-        lat: number;
-    } | null;
-    origin: {
-        lng: number;
-        lat: number;
-    } | null;
-    weapon: WeaponConfig;
-    customYieldKt: number;
-    launchParams: LaunchParams;
-    environment: EnvironmentParams;
-}
-
 export interface PastStrike {
     id: string;
     target: { lng: number; lat: number };
@@ -78,17 +63,7 @@ export interface BlastRadii {
     thermal1st: number;     // meters (1er degree burns)
 }
 
-export type CameraViewAngle = 'map2d' | 'view3d' | 'street' | 'drone' | 'space';
 export type CameraPerspective = 'tactical' | 'ground' | 'orbit';
-
-export interface SimulationTimelineStep {
-    id: string;
-    timeLabel: string;
-    title: string;
-    description: string;
-    effectsActive: string[];
-    logText: string;
-}
 
 export type DataVerificationStatus =
     | 'verified-api'

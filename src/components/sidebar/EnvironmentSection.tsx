@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WeaponConfig, EnvironmentParams } from '../../types';
 import { calculateTsunamiMetrics, estimateClosestSeaDistanceKm } from '../../lib/nuclearMath';
@@ -36,6 +36,10 @@ export function EnvironmentSection({
 }: EnvironmentSectionProps) {
   const [openHelpKey, setOpenHelpKey] = useState<'windDir' | 'windSpeed' | 'manning' | null>(null);
   const effectiveYield = weapon.id === 'custom' ? customYield : weapon.yieldKt;
+  const closestSeaName = useMemo(
+    () => (target ? estimateClosestSeaDistanceKm(target.lat, target.lng).name : ''),
+    [target?.lat, target?.lng]
+  );
 
   // Passe coastalDepthM et manningN pour garantir une cohérence totale avec la carte et les calculs globaux
   const tsunami = calculateTsunamiMetrics(
@@ -275,7 +279,7 @@ export function EnvironmentSection({
                     </span>
                     {!targetDetails.isWater && (
                       <span className="text-[9px] text-zinc-400 font-mono italic leading-none mt-0.5">
-                        Littoral de référence : {estimateClosestSeaDistanceKm(target.lat, target.lng).name}
+                        Littoral de référence : {closestSeaName}
                       </span>
                     )}
                   </div>

@@ -40,7 +40,6 @@ interface SidebarProps {
   };
   autoGeoData: AutomaticGeoData;
   isSidebarOpen?: boolean;
-  setIsSidebarOpen?: (open: boolean) => void;
   multiStrikeMode: boolean;
   setMultiStrikeMode: (mode: boolean) => void;
   pastStrikesCount: number;
@@ -82,7 +81,6 @@ export function Sidebar({
   targetDetails,
   autoGeoData,
   isSidebarOpen = true,
-  setIsSidebarOpen,
   multiStrikeMode,
   setMultiStrikeMode,
   pastStrikesCount,

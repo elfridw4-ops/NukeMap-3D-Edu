@@ -19,27 +19,48 @@ export const PWAController = () => {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
+    let isMounted = true;
+    let swRegistration: ServiceWorkerRegistration | null = null;
+    let trackedWorker: ServiceWorker | null = null;
+
+    const handleStateChange = () => {
+      if (isMounted && trackedWorker?.state === 'installed' && navigator.serviceWorker.controller) {
+        setShowUpdateToast(true);
+      }
+    };
+
+    const handleUpdateFound = () => {
+      if (trackedWorker) {
+        trackedWorker.removeEventListener('statechange', handleStateChange);
+      }
+      const newWorker = swRegistration?.installing ?? null;
+      trackedWorker = newWorker;
+      if (newWorker) {
+        newWorker.addEventListener('statechange', handleStateChange);
+      }
+    };
+
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', handleControllerChange);
 
       navigator.serviceWorker.ready.then((registration) => {
-        registration.addEventListener('updatefound', () => {
-          const newWorker = registration.installing;
-          if (newWorker) {
-            newWorker.addEventListener('statechange', () => {
-              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                setShowUpdateToast(true);
-              }
-            });
-          }
-        });
+        if (!isMounted) return;
+        swRegistration = registration;
+        registration.addEventListener('updatefound', handleUpdateFound);
       });
     }
 
     return () => {
+      isMounted = false;
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.removeEventListener('controllerchange', handleControllerChange);
+      }
+      if (swRegistration) {
+        swRegistration.removeEventListener('updatefound', handleUpdateFound);
+      }
+      if (trackedWorker) {
+        trackedWorker.removeEventListener('statechange', handleStateChange);
       }
     };
   }, []);

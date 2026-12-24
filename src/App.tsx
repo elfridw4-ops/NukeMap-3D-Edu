@@ -1176,7 +1176,6 @@ export default function App() {
         targetDetails={targetDetails}
         autoGeoData={autoGeoData}
         isSidebarOpen={isSidebarOpen}
-        setIsSidebarOpen={setIsSidebarOpen}
         multiStrikeMode={multiStrikeMode}
         setMultiStrikeMode={(nextMode) => {
           cancelFlight();

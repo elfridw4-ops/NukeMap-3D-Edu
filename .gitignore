@@ -8,3 +8,5 @@ coverage/
 /lintlog.txt
 .env*
 !.env.example
+
+.agents/

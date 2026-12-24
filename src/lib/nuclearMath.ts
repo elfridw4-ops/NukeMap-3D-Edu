@@ -237,7 +237,7 @@ export const DELIVERY_VECTORS: DeliveryVector[] = [
         velocityKmh: 29000,
         mach: 23.7,
         description: "Missile lancée depuis des sous-marins nucléaires (SNLE). Temps de réaction réduit, trajectoire basse et rapide.",
-        altitudeApogeeKm: 800
+        altitudeApogeeKm: 1300
     },
     {
         id: 'bomber',
@@ -950,59 +950,6 @@ export const calculateFalloutPlumeLengthKm = (heavyBlastRadiusM: number, windSpe
     const safeBlastKm = Math.max(0.01, heavyBlastRadiusM / 1000);
     const safeWind = Math.max(1, Number.isFinite(windSpeedKmh) ? windSpeedKmh : 1);
     return Math.max(0.1, Math.pow(safeBlastKm, 1.2) * (safeWind / 10 + 1) * 3);
-};
-
-/**
- * Translates weapon energy parameters into visual timelines from T-0 to T+24h.
- */
-export const getSimulationTimeline = (yieldKt: number, radii: BlastRadii, deliveryId: DeliveryType, windSpeedKmh: number): any[] => {
-    const shockwaveSpeedMps = 343; // sound speed average
-    const timeToCoverModerateS = Math.round(radii.moderateBlast / shockwaveSpeedMps);
-    const safeWindMPerMin = Math.max(1, windSpeedKmh) * 1000 / 60;
-    const falloutArrivalMin = Math.round((radii.moderateBlast * 3) / safeWindMPerMin);
-
-    return [
-        {
-            id: 't_flash',
-            timeLabel: "T+0s",
-            title: "Thermal Flash / Éclat Lumineux",
-            description: "Dégagement instantané de l'onde thermique (UV/Infrarouges) voyageant à la vitesse de la lumière. Aveuglement absolu et inflammation à distance des combustibles.",
-            effectsActive: ["flash", "thermal"],
-            logText: `SYSTEM // Détonation de ${Math.round(yieldKt)} kt enregistrée. Flash d'irradiation thermique sphérique propagé à c.`
-        },
-        {
-            id: 't_fireball',
-            timeLabel: "T+1s",
-            title: "Boule de Feu & Plasma",
-            description: `Développement et diamètre maximal de la boule de feu de plasma ionisé (~${Math.round(radii.fireball)} m). Températures internes de plusieurs millions de degrés, provoquant une vaporisation complète de tout matériau structural.`,
-            effectsActive: ["fireball", "extreme_overpressure"],
-            logText: `TELEMETRY // Extension maximale présumée du dôme plasmatique hyperdense à R = ${Math.round(radii.fireball)} m.`
-        },
-        {
-            id: 't_blast',
-            timeLabel: `T+${timeToCoverModerateS}s`,
-            title: `Bord d'Onde de Choc (${Math.round(radii.moderateBlast / 1000)} km)`,
-            description: `Le front d'onde supersonique poussé par l'hyper-décompression de l'air balaye toute infrastructure. Les surpressions oscillent entre 5 psi (collapsus de briques) et 20 psi (béton armé tordu/jeté).`,
-            effectsActive: ["shockwave", "blast_heavy", "blast_mod"],
-            logText: `GEO_NET // Front cinétique barométrique s'étendant à R = ${Math.round(radii.moderateBlast)} m. Crête de surpression de 5 psi atteinte.`
-        },
-        {
-            id: 't_mushroom',
-            timeLabel: "T+30s",
-            title: "Effet Cheminée & Dôme",
-            description: `L'air surchauffé au niveau terrestre crée un vide ascensionnel colossal, tirant la terre brûlée et les débris vaporisés vers la haute atmosphère pour former la tige et le chapeau polaire pulvérulent (champignon).`,
-            effectsActive: ["mushroom", "winds"],
-            logText: `SAT_COM // Démarrage des flux convectifs troposphériques. Colonne de débris ascendants à 150 m/s.`
-        },
-        {
-            id: 't_fallout_close',
-            timeLabel: `T+${falloutArrivalMin}min`,
-            title: "Précipitation Noire Côtière",
-            description: `Les gaz d'hexafluorures refroidis se condensent en grappes de cendres abrasives et de pluies noires hautement ionisantes. Un rideau invisible emporté par les vents commence à s'abattre au sol (Plumes bêta-gamma)`,
-            effectsActive: ["fallout_heavy"],
-            logText: `RADIO_LOG // Alerte rad-fallout déclenchée au rad-vecteur orienté à N°°`
-        }
-    ];
 };
 
 /**

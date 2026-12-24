@@ -52,7 +52,7 @@ export const VECTORS = [
     color: "#ec4899"
   },
   {
-    id: "custom" as DeliveryType,
+    id: "custom" as DeliveryType, // Clé UI associée à VECTOR_DEFAULTS.custom dans nuclearMath.ts (saisie libre utilisateur)
     name: "Hypothétique",
     example: "Personnalisé",
     speedKmh: null,     // saisie utilisateur
@@ -61,17 +61,4 @@ export const VECTORS = [
     phases: ["Phase 1", "Phase 2", "Phase 3"],
     color: "#22c55e"
   }
-];
-
-export const LAUNCH_SITES = [
-  {name:"Base Malmstrom (ICBM, USA)",   lat:47.50, lon:-111.18},
-  {name:"Base Kings Bay (SLBM, USA)",   lat:30.80, lon:-81.56},
-  {name:"Base Whiteman (B-2, USA)",     lat:38.73, lon:-93.55},
-  {name:"Severomorsk (Russie)",         lat:69.07, lon:33.42},
-  {name:"Base Yemen (Houthis)",         lat:15.35, lon:44.21},
-  {name:"Séoul (Corée du Sud)",         lat:37.57, lon:126.98},
-  {name:"Pyongyang (Corée du Nord)",    lat:39.03, lon:125.75},
-  {name:"Base Dimona (Israël)",         lat:30.97, lon:35.15},
-  {name:"Lop Nur (Chine, tests)",       lat:40.77, lon:89.18},
-  {name:"Personnalisé (clic carte)",    lat:null,  lon:null},
 ];

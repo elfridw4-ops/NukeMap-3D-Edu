@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Map from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
@@ -23,7 +23,7 @@ import {
   MapView as DeckMapView,
   _GlobeView,
 } from 'deck.gl';
-import { Sun, Moon, Globe, Sliders, Check, RotateCcw, Key, X, AlertCircle, LayoutDashboard, Volume2, VolumeX, Rocket, Crosshair, Eye, Orbit } from 'lucide-react';
+import { Globe, Sliders, Check, RotateCcw, Key, X, AlertCircle, LayoutDashboard, Volume2, VolumeX, Rocket, Crosshair, Eye, Orbit } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { BlastRadii, CameraPerspective, EnvironmentParams, PastStrike, StrikeBallisticStatus } from '../types';
 import {
@@ -282,20 +282,18 @@ const falloutDriftParticles = (() => {
   return particles;
 })();
 
-type MapMode = 'night' | 'day' | 'satellite';
+type MapMode = 'night' | 'satellite';
 type MapProvider = 'mapbox' | 'free';
 
 // Styles vectoriels officiels Mapbox (utilisés lorsque le mode Mapbox et un token sont configurés)
 const MAPBOX_STYLES: Record<MapMode, string> = {
   night: 'mapbox://styles/mapbox/dark-v11',
-  day: 'mapbox://styles/mapbox/light-v11',
   satellite: 'mapbox://styles/mapbox/satellite-streets-v12'
 };
 
-// Styles vectoriels libres (OpenFreeMap Dark/Positron) et satellite raster libre (ESRI World Imagery) sans clé API requise
+// Style vectoriel sombre libre (OpenFreeMap Dark) et satellite raster libre (ESRI World Imagery) sans clé API requise
 const FREE_MAP_STYLES: Record<MapMode, any> = {
   night: 'https://tiles.openfreemap.org/styles/dark',
-  day: 'https://tiles.openfreemap.org/styles/positron',
   satellite: {
     version: 8,
     sources: {
@@ -329,7 +327,35 @@ const FREE_MAP_STYLES: Record<MapMode, any> = {
  * @param resourceType Type de ressource (Style, Source, SpriteJSON, SpriteImage, Glyphs, Tile)
  * @param token Jeton d'accès public Mapbox (pk.eyJ...)
  */
-export function transformMapboxUrl(url: string, resourceType: string, token: string): { url: string } {
+function safeGetStorage(key: string): string | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key: string, value: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(key, value);
+    }
+  } catch {
+    // Stockage indisponible (ex: navigation privée / quota dépassé)
+  }
+}
+
+function safeRemoveStorage(key: string): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.removeItem(key);
+    }
+  } catch {
+    // Stockage indisponible
+  }
+}
+
+function transformMapboxUrl(url: string, _resourceType: string | undefined, token: string): { url: string } {
   // En l'absence de token ou si l'URL n'est pas Mapbox, retourner l'URL sans modification
   if (!token || !token.trim()) {
     return { url };
@@ -424,27 +450,27 @@ export function MapView({
   const isOrbitView = cameraPerspective === 'orbit';
   const isGroundView = cameraPerspective === 'ground';
   
-  // Mode de rendu visuel de la carte (Nuit, Jour, Satellite)
+  // Fond cartographique actif : sombre tactique par défaut ('night') ou imagerie satellite ('satellite')
   const [mapMode, setMapMode] = useState<MapMode>(() => {
-    const saved = localStorage.getItem('nukemap_map_mode');
-    return (saved as MapMode) || 'night';
+    const saved = safeGetStorage('nukemap_map_mode');
+    return saved === 'satellite' ? 'satellite' : 'night';
   });
 
   // Fournisseur cartographique actif : 'free' (CARTO/ESRI) par défaut pour garantir une compatibilité native MapLibre, 'mapbox' uniquement sur choix explicite
   const [mapProvider, setMapProvider] = useState<MapProvider>(() => {
-    const saved = localStorage.getItem('nukemap_map_provider');
+    const saved = safeGetStorage('nukemap_map_provider');
     if (saved === 'mapbox' || saved === 'free') return saved;
     return 'free';
   });
 
   // Jeton Mapbox : vérifie d'abord le stockage local de l'utilisateur puis la variable d'environnement
   const [mapboxToken, setMapboxToken] = useState<string>(() => {
-    return localStorage.getItem('nukemap_mapbox_token') || import.meta.env.VITE_MAPBOX_TOKEN || '';
+    return safeGetStorage('nukemap_mapbox_token') || import.meta.env.VITE_MAPBOX_TOKEN || '';
   });
 
   // URL de style personnalisé Mapbox optionnelle (ex: mapbox://styles/user/style-id)
   const [customStyleUrl, setCustomStyleUrl] = useState<string>(() => {
-    return localStorage.getItem('nukemap_mapbox_custom_style') || '';
+    return safeGetStorage('nukemap_mapbox_custom_style') || '';
   });
 
   // États du panneau de réglages cartographiques
@@ -477,10 +503,19 @@ export function MapView({
     };
   }, []);
 
-  // Synchronisation de l'affichage du mode jour/nuit/satellite dans le localStorage
+  // Synchronisation du fond cartographique (sombre/satellite) dans le localStorage
   useEffect(() => {
-    localStorage.setItem('nukemap_map_mode', mapMode);
+    safeSetStorage('nukemap_map_mode', mapMode);
   }, [mapMode]);
+
+  const configTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    return () => {
+      if (configTimeoutRef.current !== null) {
+        clearTimeout(configTimeoutRef.current);
+      }
+    };
+  }, []);
 
   // Ouverture du panneau de configuration avec rafraîchissement des champs
   const handleOpenConfig = () => {
@@ -501,22 +536,26 @@ export function MapView({
     setMapProvider(providerInput);
 
     if (trimmedToken) {
-      localStorage.setItem('nukemap_mapbox_token', trimmedToken);
+      safeSetStorage('nukemap_mapbox_token', trimmedToken);
     } else {
-      localStorage.removeItem('nukemap_mapbox_token');
+      safeRemoveStorage('nukemap_mapbox_token');
     }
 
     if (trimmedStyle) {
-      localStorage.setItem('nukemap_mapbox_custom_style', trimmedStyle);
+      safeSetStorage('nukemap_mapbox_custom_style', trimmedStyle);
     } else {
-      localStorage.removeItem('nukemap_mapbox_custom_style');
+      safeRemoveStorage('nukemap_mapbox_custom_style');
     }
 
-    localStorage.setItem('nukemap_map_provider', providerInput);
+    safeSetStorage('nukemap_map_provider', providerInput);
     setConfigFeedback('Configuration cartographique enregistrée avec succès.');
-    setTimeout(() => {
+    if (configTimeoutRef.current !== null) {
+      clearTimeout(configTimeoutRef.current);
+    }
+    configTimeoutRef.current = setTimeout(() => {
       setIsConfigOpen(false);
       setConfigFeedback(null);
+      configTimeoutRef.current = null;
     }, 1000);
   };
 
@@ -528,13 +567,17 @@ export function MapView({
     setMapboxToken('');
     setCustomStyleUrl('');
     setMapProvider('free');
-    localStorage.removeItem('nukemap_mapbox_token');
-    localStorage.removeItem('nukemap_mapbox_custom_style');
-    localStorage.setItem('nukemap_map_provider', 'free');
+    safeRemoveStorage('nukemap_mapbox_token');
+    safeRemoveStorage('nukemap_mapbox_custom_style');
+    safeSetStorage('nukemap_map_provider', 'free');
     setConfigFeedback('Fonds libres rétablis (aucun token actif).');
-    setTimeout(() => {
+    if (configTimeoutRef.current !== null) {
+      clearTimeout(configTimeoutRef.current);
+    }
+    configTimeoutRef.current = setTimeout(() => {
       setIsConfigOpen(false);
       setConfigFeedback(null);
+      configTimeoutRef.current = null;
     }, 1000);
   };
 
@@ -554,52 +597,12 @@ export function MapView({
     if (mapProvider !== 'mapbox' || !mapboxToken.trim()) {
       return undefined;
     }
-    return (url: string, resourceType: any) => transformMapboxUrl(url, resourceType, mapboxToken);
+    return (url: string, resourceType?: string) => transformMapboxUrl(url, resourceType, mapboxToken);
   }, [mapProvider, mapboxToken]);
 
-  // 1. Fireball Progress & Color Calculations (80ms to 800ms)
-  const fireballProgress = Math.max(0, Math.min(1, (detonationTimeMs - 80) / 720));
-  
-  // Fireball pulsation at the end of the phase (600ms - 800ms)
-  let fireballPulsation = 1.0;
-  if (detonationTimeMs >= 600 && detonationTimeMs <= 800) {
-    fireballPulsation = 1.0 + 0.04 * Math.sin((detonationTimeMs - 600) * 0.05);
-  }
-  const currentFireballRadius = radii.fireball * fireballProgress * fireballPulsation;
-
-  // Fireball Dynamic RGB Color Interpolation
-  const fireballColor = useMemo(() => {
-    if (fireballProgress <= 0) return [255, 255, 255, 180] as [number, number, number, number];
-    let rColor = 255;
-    let gColor = 255;
-    let bColor = 255;
-
-    if (fireballProgress < 0.3) {
-      const p = fireballProgress / 0.3;
-      rColor = 255;
-      gColor = Math.floor(255 - 15 * p);
-      bColor = Math.floor(255 - 117 * p);
-    } else if (fireballProgress < 0.7) {
-      const p = (fireballProgress - 0.3) / 0.4;
-      rColor = Math.floor(254 - 5 * p);
-      gColor = Math.floor(240 - 125 * p);
-      bColor = Math.floor(138 - 116 * p);
-    } else {
-      const p = (fireballProgress - 0.7) / 0.3;
-      rColor = Math.floor(249 - 64 * p);
-      gColor = Math.floor(115 - 87 * p);
-      bColor = Math.floor(22 + 6 * p);
-    }
-    return [rColor, gColor, bColor, 180 + Math.floor(Math.sin(detonationTimeMs * 0.1) * 15)] as [number, number, number, number];
-  }, [fireballProgress, detonationTimeMs]);
-
-  // 2. Shockwave (Onde de Souffle) Wavefront Propagation (800ms to 3000ms)
+  // Shockwave (Onde de Souffle) Wavefront Propagation (800ms to 3000ms) for live PSI readout
   const blastProgress = Math.max(0, Math.min(1, (detonationTimeMs - 800) / 2200));
   const currentBlastWaveRadius = blastProgress * radii.lightBlast;
-
-  // 3. Thermal Radiation Heat Wavefront Propagation (1200ms to 5000ms)
-  const thermalProgress = Math.max(0, Math.min(1, (detonationTimeMs - 1200) / 3800));
-  const currentThermalWaveRadius = thermalProgress * radii.thermal1st;
 
   // Calculate dynamic PSI at the wavefront (tracks active wavefront across staggered strikes in ballistic mode)
   const currentPsi = useMemo(() => {
@@ -717,19 +720,13 @@ export function MapView({
 
       const oceanColor: [number, number, number, number] = isOrbitView
         ? [8, 22, 46, 255]
-        : mapMode === 'day'
-          ? [203, 224, 240, 235]
-          : [9, 17, 30, 245];
+        : [9, 17, 30, 245];
       const landFillColor: [number, number, number, number] = isOrbitView
         ? [28, 49, 76, 255]
-        : mapMode === 'day'
-          ? [229, 231, 235, 250]
-          : [33, 46, 66, 245];
+        : [33, 46, 66, 245];
       const landLineColor: [number, number, number, number] = isOrbitView
         ? [96, 165, 250, 200]
-        : mapMode === 'day'
-          ? [100, 116, 139, 200]
-          : [94, 118, 148, 225];
+        : [94, 118, 148, 225];
 
       activeLayers.push(
         new SolidPolygonLayer({
@@ -762,9 +759,7 @@ export function MapView({
           getPath: (d: any) => d.path,
           getColor: isOrbitView
             ? [56, 189, 248, 55]
-            : mapMode === 'day'
-              ? [148, 163, 184, 75]
-              : [71, 85, 105, 95],
+            : [71, 85, 105, 95],
           getWidth: 1,
           widthUnits: 'pixels',
           pickable: false,
@@ -849,6 +844,7 @@ export function MapView({
     
     const isDetonated = simulationMode === 'instant' || flightProgress === 1;
     const profile = resolveVectorFlightProfile(launchParams);
+    const plasmaIntensityByStrikeId: Record<string, number> = {};
 
     // Generate ballistic trajectories for all active strikes simultaneously if in ballistic mode
     if (simulationMode === 'ballistic' && origin && activeStrikes.length > 0) {
@@ -874,6 +870,7 @@ export function MapView({
           explosionType: environmentParams.explosionType,
           surfaceDistKm: distKm,
         });
+        plasmaIntensityByStrikeId[strId] = strikeCoupling.plasmaIntensity;
 
         // Trajectoire prédite le long du grand cercle sphérique (sans dérive Mercator)
         const arcSteps = 64;
@@ -1038,14 +1035,7 @@ export function MapView({
       const strikeFireball = getFireballVisuals(strikeDetonationMs, strikeRadii.fireball);
 
       const strikePlasmaIntensity = simulationMode === 'ballistic' && origin
-        ? computeBallisticImpactCoupling({
-            baseYieldKt: strikeYield,
-            speedKmh: profile.speedKmh,
-            apogeeKm: profile.altitudeKm,
-            vectorId: profile.vectorId,
-            explosionType: environmentParams.explosionType,
-            surfaceDistKm: haversineKm(origin.lat, origin.lng, targetCoord.lat, targetCoord.lng),
-          }).plasmaIntensity
+        ? (plasmaIntensityByStrikeId[strId] ?? 0)
         : 0;
 
       // Plume de retombées radioactives (Fallout)
@@ -1655,16 +1645,10 @@ export function MapView({
     effectiveYield,
     targetDetails,
     tsunamiMetrics,
-    fireballProgress,
-    fireballPulsation,
-    fireballColor,
-    blastProgress,
-    thermalProgress,
     fireballDebrisParticles,
     strikeBallisticStates,
     isOffline,
     hasTileError,
-    mapMode,
     isOrbitView,
     isGroundView,
     groundObserverTelemetry,
@@ -1704,15 +1688,15 @@ export function MapView({
   const deckEffects = useMemo(() => {
     const ambientLight = new AmbientLight({
       color: [255, 255, 255],
-      intensity: mapMode === 'day' ? 1.45 : 1.15,
+      intensity: 1.15,
     });
     const directionalLight = new DirectionalLight({
-      color: mapMode === 'day' ? [255, 250, 240] : [186, 224, 255],
-      intensity: mapMode === 'day' ? 2.1 : 1.85,
+      color: [186, 224, 255],
+      intensity: 1.85,
       direction: [-0.45, -0.65, -1.0],
     });
     return [new LightingEffect({ ambientLight, directionalLight })];
-  }, [mapMode]);
+  }, []);
 
   return (
     <div
@@ -1740,11 +1724,7 @@ export function MapView({
       {isGroundView && (
         <div
           aria-hidden="true"
-          className={`absolute inset-x-0 top-0 h-[36%] pointer-events-none z-[5] ${
-            mapMode === 'day'
-              ? 'bg-gradient-to-b from-sky-200/55 via-sky-100/15 to-transparent'
-              : 'bg-gradient-to-b from-slate-950/75 via-sky-950/20 to-transparent'
-          }`}
+          className="absolute inset-x-0 top-0 h-[36%] pointer-events-none z-[5] bg-gradient-to-b from-slate-950/75 via-sky-950/20 to-transparent"
         />
       )}
 
@@ -1866,7 +1846,7 @@ export function MapView({
               if (mapProvider === 'mapbox') {
                 // Bascule automatiquement sur OpenFreeMap/ESRI si le style Mapbox est incompatible ou refusé
                 setMapProvider('free');
-                localStorage.setItem('nukemap_map_provider', 'free');
+                safeSetStorage('nukemap_map_provider', 'free');
                 setMapErrorMsg("Style Mapbox indisponible ou incompatible — bascule automatique sur fonds OpenFreeMap/ESRI.");
                 return;
               }
@@ -1974,40 +1954,12 @@ export function MapView({
             type="button"
             onClick={() => {
               soundEngine.playUiClick();
-              setMapMode('night');
-            }}
-            aria-label="Mode Nuit"
-            aria-pressed={mapMode === 'night'}
-            className={`min-h-11 min-w-11 flex items-center justify-center transition-colors duration-200 cursor-pointer ${mapMode === 'night' ? 'bg-zinc-800 text-blue-400' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`}
-            title="Mode Nuit"
-          >
-            <Moon className="w-4 h-4" />
-          </button>
-          <div className="w-[1px] h-5 bg-zinc-800" />
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playUiClick();
-              setMapMode('day');
-            }}
-            aria-label="Mode Jour"
-            aria-pressed={mapMode === 'day'}
-            className={`min-h-11 min-w-11 flex items-center justify-center transition-colors duration-200 cursor-pointer ${mapMode === 'day' ? 'bg-zinc-800 text-amber-400' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`}
-            title="Mode Jour"
-          >
-            <Sun className="w-4 h-4" />
-          </button>
-          <div className="w-[1px] h-5 bg-zinc-800" />
-          <button
-            type="button"
-            onClick={() => {
-              soundEngine.playUiClick();
-              setMapMode('satellite');
+              setMapMode((prev) => (prev === 'satellite' ? 'night' : 'satellite'));
             }}
             aria-label="Mode Satellite"
             aria-pressed={mapMode === 'satellite'}
             className={`min-h-11 min-w-11 flex items-center justify-center transition-colors duration-200 cursor-pointer ${mapMode === 'satellite' ? 'bg-zinc-800 text-emerald-400' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'}`}
-            title="Mode Satellite"
+            title={mapMode === 'satellite' ? 'Revenir au fond sombre' : 'Activer la vue Satellite'}
           >
             <Globe className="w-4 h-4" />
           </button>
@@ -2259,7 +2211,7 @@ export function MapView({
                         className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-blue-500 font-mono"
                       />
                       <p className="text-[11px] text-zinc-500 mt-1">
-                        Laissez vide pour utiliser les styles officiels Mapbox (Dark v11 en Nuit, Light v11 en Jour, Satellite Streets en Satellite).
+                        Laissez vide pour utiliser les styles officiels Mapbox (Dark v11 par défaut, Satellite Streets en vue Satellite).
                       </p>
                     </div>
                   </motion.div>

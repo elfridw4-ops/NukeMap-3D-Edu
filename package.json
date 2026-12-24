@@ -9,10 +9,10 @@
     "preview": "node ./node_modules/vite/bin/vite.js preview",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "lint": "node ./node_modules/typescript/bin/tsc --noEmit",
-    "test": "node ./node_modules/vitest/vitest.mjs run"
+    "test": "node ./node_modules/vitest/vitest.mjs run && npm run test:node",
+    "test:node": "npx --yes tsx --test src/lib/nuclearMath.node.test.ts src/lib/visualEffects3d.node.test.ts"
   },
   "dependencies": {
-    "@deck.gl/layers": "^9.4.0",
     "@deck.gl/react": "^9.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
