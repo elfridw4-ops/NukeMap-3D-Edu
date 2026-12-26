@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { WeaponConfig } from '../../types';
 import { WEAPON_PRESETS, SIMULATION_CEILINGS, clampYieldKt } from '../../lib/nuclearMath';
 import { ShieldAlert, ChevronUp } from 'lucide-react';
@@ -51,15 +50,8 @@ export function WeaponConfigSection({
         <p className="text-[10px] text-zinc-400 font-mono mt-1 px-1">{weapon.description}</p>
       </div>
 
-      <AnimatePresence>
-        {weapon.id === 'custom' && (
-          <motion.div 
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="overflow-hidden"
-          >
+      {weapon.id === 'custom' && (
+        <div className="overflow-hidden transition-opacity duration-200">
             <div className="space-y-2 pt-3 mt-2 border-t border-zinc-800/50">
               <label htmlFor="custom-yield-input" className="text-xs text-zinc-400 font-medium tracking-wide block">
                 Puissance personnalisée (kt)
@@ -86,9 +78,8 @@ export function WeaponConfigSection({
                 </p>
               )}
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </section>
   );
 }

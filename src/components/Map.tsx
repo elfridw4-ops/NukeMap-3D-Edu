@@ -1,5 +1,4 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import Map from 'react-map-gl/maplibre';
 import * as maplibregl from 'maplibre-gl';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -11,18 +10,20 @@ if (typeof window !== 'undefined' && typeof maplibregl.setWorkerUrl === 'functio
 
 import DeckGL from '@deck.gl/react';
 import {
-  ScatterplotLayer,
-  PolygonLayer,
-  SolidPolygonLayer,
-  PointCloudLayer,
-  PathLayer,
-  SimpleMeshLayer,
   LightingEffect,
   AmbientLight,
   DirectionalLight,
   MapView as DeckMapView,
   _GlobeView,
-} from 'deck.gl';
+} from '@deck.gl/core';
+import {
+  ScatterplotLayer,
+  PolygonLayer,
+  SolidPolygonLayer,
+  PointCloudLayer,
+  PathLayer,
+} from '@deck.gl/layers';
+import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
 import { Globe, Sliders, Check, RotateCcw, Key, X, AlertCircle, LayoutDashboard, Volume2, VolumeX, Rocket, Crosshair, Eye, Orbit } from 'lucide-react';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { BlastRadii, CameraPerspective, EnvironmentParams, PastStrike, StrikeBallisticStatus } from '../types';
@@ -1729,22 +1730,15 @@ export function MapView({
       )}
 
       {/* Shockwave PSI Status Bar */}
-      <AnimatePresence>
-        {currentPsi > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -20, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className="absolute top-[7.75rem] md:top-[4.75rem] left-1/2 -translate-x-1/2 z-[90] pointer-events-none"
-          >
-            <div className="bg-zinc-950/90 backdrop-blur-md border border-zinc-800 rounded-lg px-3.5 py-1.5 flex items-center gap-2.5 shadow-xl whitespace-nowrap">
-               <span className="text-zinc-400 text-[11px] font-medium tracking-wide uppercase">Front de l'onde</span>
-               <div className="h-3.5 w-[1px] bg-zinc-800" />
-               <span className="text-red-400 font-mono tabular-nums text-xs font-bold">{currentPsi.toFixed(1)} psi</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {currentPsi > 0 && (
+        <div className="absolute top-[7.75rem] md:top-[4.75rem] left-1/2 -translate-x-1/2 z-[90] pointer-events-none">
+          <div className="bg-zinc-950/90 backdrop-blur-md border border-zinc-800 rounded-lg px-3.5 py-1.5 flex items-center gap-2.5 shadow-xl whitespace-nowrap">
+             <span className="text-zinc-400 text-[11px] font-medium tracking-wide uppercase">Front de l'onde</span>
+             <div className="h-3.5 w-[1px] bg-zinc-800" />
+             <span className="text-red-400 font-mono tabular-nums text-xs font-bold">{currentPsi.toFixed(1)} psi</span>
+          </div>
+        </div>
+      )}
 
       <DeckGL
         views={deckView}
@@ -2102,18 +2096,14 @@ export function MapView({
       )}
 
       {/* Modal interactif de configuration Cartographie & Mapbox */}
-      <AnimatePresence>
-        {isConfigOpen && (
-          <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm pointer-events-auto">
-            <motion.div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="map-config-title"
-              initial={{ opacity: 0, scale: 0.95, y: 10 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="bg-zinc-900 border border-zinc-700/70 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col pointer-events-auto"
-            >
+      {isConfigOpen && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm pointer-events-auto">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="map-config-title"
+            className="bg-zinc-900 border border-zinc-700/70 rounded-xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col pointer-events-auto"
+          >
               {/* En-tête du panneau modal */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-zinc-800 bg-zinc-900/90">
                 <div className="flex items-center gap-2.5">
@@ -2169,12 +2159,7 @@ export function MapView({
 
                 {/* Paramétrage spécifique Mapbox */}
                 {providerInput === 'mapbox' && (
-                  <motion.div
-                    initial={{ opacity: 0, height: 0 }}
-                    animate={{ opacity: 1, height: 'auto' }}
-                    exit={{ opacity: 0, height: 0 }}
-                    className="space-y-3.5 pt-1"
-                  >
+                  <div className="space-y-3.5 pt-1">
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="text-xs font-medium text-zinc-300 flex items-center gap-1.5">
@@ -2214,7 +2199,7 @@ export function MapView({
                         Laissez vide pour utiliser les styles officiels Mapbox (Dark v11 par défaut, Satellite Streets en vue Satellite).
                       </p>
                     </div>
-                  </motion.div>
+                  </div>
                 )}
 
                 {/* Message d'état et feedback */}
@@ -2254,10 +2239,9 @@ export function MapView({
                   </button>
                 </div>
               </div>
-            </motion.div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

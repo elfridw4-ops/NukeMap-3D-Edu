@@ -13,14 +13,15 @@
     "test:node": "npx --yes tsx --test src/lib/nuclearMath.node.test.ts src/lib/visualEffects3d.node.test.ts"
   },
   "dependencies": {
+    "@deck.gl/core": "^9.4.0",
+    "@deck.gl/layers": "^9.4.0",
+    "@deck.gl/mesh-layers": "^9.4.0",
     "@deck.gl/react": "^9.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "clsx": "^2.1.1",
-    "deck.gl": "^9.4.0",
     "lucide-react": "^0.546.0",
     "maplibre-gl": "^6.7.0",
-    "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "react-map-gl": "^8.1.3",

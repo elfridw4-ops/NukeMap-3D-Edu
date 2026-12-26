@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { LaunchParams, EnvironmentParams, BlastRadii, WeaponConfig, DeliveryType } from '../../types';
 import {
   WEAPON_PRESETS,
@@ -232,16 +231,8 @@ export function TargetConfigSection({
       </div>
 
       {/* TRAJECTOIRE & LANCEMENT */}
-      <AnimatePresence>
-        {simulationMode === 'ballistic' && (
-          <motion.div 
-            key="ballistic-section"
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3, ease: "easeInOut" }}
-            className="space-y-4 overflow-hidden pt-2"
-          >
+      {simulationMode === 'ballistic' && (
+        <div className="space-y-4 overflow-hidden pt-2 transition-opacity duration-200">
             <div>
               <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2 mb-4">
                 <Rocket className="w-4 h-4 text-red-500 animate-pulse" />
@@ -680,9 +671,8 @@ export function TargetConfigSection({
 
               </div>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       <div className="flex bg-zinc-900/50 border border-zinc-700/50 rounded-lg p-1 backdrop-blur-sm">
         <button
@@ -869,15 +859,8 @@ export function TargetConfigSection({
         </div>
       )}
 
-      <AnimatePresence>
-        {target && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="overflow-hidden"
-          >
+      {target && (
+        <div className="overflow-hidden transition-opacity duration-200">
             <div className="pt-3">
               {simulationMode === 'ballistic' ? (
                 origin ? (
@@ -924,19 +907,12 @@ export function TargetConfigSection({
                 </button>
               )}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* Fiche Scientifique de la cible identifiée */}
-      <AnimatePresence>
-        {target && (
-          <motion.div 
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="p-3.5 bg-zinc-950/80 border border-zinc-800/80 rounded-xl space-y-3.5 shadow-2xl text-xs text-zinc-300 backdrop-blur-md mt-4"
-          >
+      {target && (
+        <div className="p-3.5 bg-zinc-950/80 border border-zinc-800/80 rounded-xl space-y-3.5 shadow-2xl text-xs text-zinc-300 backdrop-blur-md mt-4 transition-opacity duration-200">
             <button
               type="button"
               aria-expanded={isTargetAnalysisExpanded}
@@ -1133,9 +1109,8 @@ export function TargetConfigSection({
                 Combinez la topographie locale, la démographie en temps réel et les bilans météo en <button type="button" onClick={() => setIsTargetAnalysisExpanded(true)} className="text-red-400 font-bold underline hover:text-red-300 pointer-events-auto">dépliant l'analyse satellite</button>.
               </div>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </section>
   );
 }

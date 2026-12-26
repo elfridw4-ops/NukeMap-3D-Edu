@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { WeaponConfig, EnvironmentParams } from '../../types';
 import { calculateTsunamiMetrics, estimateClosestSeaDistanceKm } from '../../lib/nuclearMath';
 import { CustomSlider } from './CustomSlider';
@@ -110,15 +109,8 @@ export function EnvironmentSection({
           </div>
         </div>
 
-        <AnimatePresence>
-          {environmentParams.explosionType === 'surface' && (
-            <motion.div 
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-              className="overflow-hidden"
-            >
+        {environmentParams.explosionType === 'surface' && (
+          <div className="overflow-hidden transition-opacity duration-200">
               <div className="pt-3 mt-3 border-t border-zinc-800/50 space-y-4">
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
@@ -179,9 +171,8 @@ export function EnvironmentSection({
                   </div>
                 </div>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
 
         <div className="pt-3 mt-3 border-t border-zinc-800/50 flex justify-between items-center">
           <div className="space-y-0.5">
@@ -227,15 +218,8 @@ export function EnvironmentSection({
           </button>
         </div>
 
-        <AnimatePresence>
-          {environmentParams.maritimeImpact && (
-            <motion.div 
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.3 }}
-              className="mt-3 pt-3 border-t border-zinc-800/40 space-y-4 overflow-hidden"
-            >
+        {environmentParams.maritimeImpact && (
+          <div className="mt-3 pt-3 border-t border-zinc-800/40 space-y-4 overflow-hidden transition-opacity duration-200">
               {/* ZONE 1 : CONFIGURATION SCIENTIFIQUE DU RELIEF ET DE LA DISTANCE */}
               <div className="space-y-4 bg-zinc-950/60 p-3.5 border border-zinc-800 rounded-xl shadow-inner">
                 <div className="flex items-center gap-1.5 text-[10px] font-bold text-sky-400 uppercase tracking-widest mb-1">
@@ -493,9 +477,8 @@ export function EnvironmentSection({
                   </div>
                 </div>
               )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+          </div>
+        )}
       </div>
     </section>
   );

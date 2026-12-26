@@ -55,11 +55,14 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes('src/data/cities.json') || id.includes('src/data/worldPopulation')) {
+            return 'geo-data';
+          }
           if (!id.includes('node_modules')) return undefined;
           if (id.includes('react') || id.includes('scheduler')) return 'react';
           if (id.includes('maplibre-gl') || id.includes('react-map-gl')) return 'map';
           if (id.includes('@deck.gl')) return 'deck';
-          if (id.includes('motion')) return 'motion';
+          if (id.includes('recharts') || id.includes('d3-') || id.includes('victory-vendor')) return 'charts';
           if (id.includes('lucide-react') || id.includes('clsx') || id.includes('tailwind-merge')) return 'vendors';
           return undefined;
         },

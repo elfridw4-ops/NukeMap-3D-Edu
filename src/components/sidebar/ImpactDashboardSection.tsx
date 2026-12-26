@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BlastRadii, EnvironmentParams, CasualtyReport } from '../../types';
 import { calculateFalloutPlumeLengthKm } from '../../lib/nuclearMath';
 import { ImpactGauge } from './ImpactGauge';
-import { CasualtiesByDistanceChart } from './CasualtiesByDistanceChart';
 import { AlertTriangle, Building, Activity } from 'lucide-react';
+
+const CasualtiesByDistanceChart = lazy(() =>
+  import('./CasualtiesByDistanceChart').then((m) => ({ default: m.CasualtiesByDistanceChart }))
+);
 
 export interface ImpactDashboardSectionProps {
   radii: BlastRadii;
@@ -170,11 +173,13 @@ export function ImpactDashboardSection({
             </div>
           )}
 
-          <CasualtiesByDistanceChart
-            radii={radii}
-            casualtyReport={casualtyReport}
-            weaponType={weaponType}
-          />
+          <Suspense fallback={<div className="h-[180px] rounded-lg bg-zinc-950/60 border border-zinc-800/60 animate-pulse" />}>
+            <CasualtiesByDistanceChart
+              radii={radii}
+              casualtyReport={casualtyReport}
+              weaponType={weaponType}
+            />
+          </Suspense>
           
           <div className="space-y-2 pt-2 border-t border-red-900/20">
             <h4 className="text-xs font-semibold text-zinc-300 flex items-center gap-1.5"><Building className="w-3.5 h-3.5" /> Infrastructures Détruites</h4>
